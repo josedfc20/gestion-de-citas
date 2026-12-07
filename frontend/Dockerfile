@@ -13,5 +13,8 @@ RUN npm run build
 
 # Etapa 2: Caddy con la web en /srv y su configuración.
 FROM caddy:2.11.9-alpine
+# Los parches de seguridad de Alpine (busybox, openssl...) salen antes que una imagen
+# nueva de Caddy: se aplican al construir para que Trivy no encuentre avisos con arreglo.
+RUN apk upgrade --no-cache
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=compilar /fuente/dist/ /srv/
