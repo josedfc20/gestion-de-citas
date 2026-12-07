@@ -107,6 +107,7 @@ gestion-de-citas/
 ├── backend/    API REST con Spring Boot (monolito modular por funcionalidad)
 ├── frontend/   web con React + TypeScript
 ├── e2e/        pruebas de punta a punta con Playwright
+├── deploy/     scripts del servidor: preparar, actualizar, copias y demo
 ├── docs/       documentación: decisiones, diagramas, API, guías y pruebas
 ├── docker-compose.yml       PostgreSQL y Mailpit para desarrollar
 ├── docker-compose.prod.yml  producción: Caddy (HTTPS), backend y PostgreSQL
