@@ -1,8 +1,8 @@
 # Desplegar GestionDeCitas
 
-> Fase 7 (Despliegue). Esta guía empieza en el paso 7a con "Probarlo en tu
-> PC" y se completa en el 7e con el servidor, el dominio, el correo, las
-> copias de seguridad y las actualizaciones.
+> Fase 7 (Despliegue). Cómo probar la versión de producción en tu PC (7a),
+> qué protege (7b), el correo (7d) y cómo ponerla en un servidor de internet,
+> con copias de seguridad y actualizaciones (7e).
 > Decisiones: [ADR-018](../decisiones/ADR-018-docker-compose-y-caddy.md) y
 > el [plan de la fase 7](../propuestas/7.0-plan-de-despliegue.md).
 
@@ -38,9 +38,12 @@ comparten base de datos.
    copy .env.prod.example .env.prod
    ```
 
-2. Abre `.env.prod` y cambia las contraseñas y el `JWT_SECRET` (cualquier
-   texto largo sirve para probar). Deja `DOMINIO=localhost` y
-   `VERSION=local`.
+2. Abre `.env.prod` (`notepad .env.prod`) y cambia las contraseñas y el
+   `JWT_SECRET` (cualquier texto largo sirve para probar). Deja
+   `DOMINIO=localhost` y `VERSION=local`. **En el Bloc de notas en español
+   se guarda con Ctrl + G** (Ctrl + S no hace nada). Para comprobar que se
+   guardó, `dir -Force .env.prod` debe mostrar la hora de ahora. Ningún
+   valor puede llevar el símbolo `$`: Docker lo trata como especial.
 
 3. Construye las imágenes y arranca todo (la primera vez tarda unos minutos,
    porque compila el backend y la web dentro de Docker):
@@ -135,9 +138,253 @@ motivo: `Authentication failed` (el *Login* o la clave SMTP están mal),
 `sender not verified` o parecido (falta el paso 3) o un tiempo agotado (el
 servidor no llega a Brevo: revisa la red o el cortafuegos).
 
-## 5. En un servidor
+## 5. En un servidor (paso 7e)
 
-Se completa en el paso 7e: crear el servidor gratuito de Oracle Cloud, el
-subdominio de DuckDNS, el cortafuegos, las copias de
-seguridad, el restablecimiento nocturno de la demo y cómo actualizar a una
-versión nueva.
+La aplicación de producción vive en un servidor gratuito de **Oracle Cloud**
+(*Always Free*), con un nombre gratuito de **DuckDNS** y el certificado HTTPS
+de Let's Encrypt, que Caddy pide solo. El servidor no compila nada: descarga
+las imágenes que publica la CI. Propuesta:
+[7.5-7e-servidor-y-puesta-en-marcha.md](../propuestas/7.5-7e-servidor-y-puesta-en-marcha.md).
+
+```
+Internet ──▶ <subdominio>.duckdns.org ──▶ Servidor Oracle (Ubuntu, ARM, 1 CPU y 2 GB)
+                                          ├─ Cortafuegos: 22 (SSH con llave), 80 y 443
+                                          ├─ /opt/gestion-de-citas: el repositorio y .env.prod
+                                          ├─ Docker Compose: web + backend + postgres
+                                          └─ cron: 03:00 copia · 04:00 demo · cada 5 min DuckDNS
+```
+
+Los scripts del servidor están en [`deploy/`](../../deploy):
+
+| Script | Qué hace | Cuándo |
+|---|---|---|
+| `preparar-servidor.sh` | Instala Docker y git, abre 80 y 443 en el cortafuegos de Ubuntu, añade 2 GB de swap, pone la hora de Madrid, activa las actualizaciones de seguridad, descarga el repositorio en `/opt/gestion-de-citas` e instala las tareas de cron | Una vez, en un servidor nuevo |
+| `actualizar.sh <versión>` | Copia de seguridad, trae los scripts de esa versión, cambia `VERSION` en `.env.prod`, descarga las imágenes y reinicia | Al arrancar por primera vez y en cada versión nueva |
+| `copia-seguridad.sh` | `pg_dump` comprimido en `copias/`; borra las de más de 7 días | Cada noche a las 03:00 |
+| `restablecer-demo.sh` | Vacía la base de datos y reinicia el backend, que vuelve a crear el admin y los datos de demo. Se niega si `PERFILES` no incluye `demo` | Cada noche a las 04:00 |
+| `restaurar.sh <copia>` | Carga una copia (pide escribir `SI`) | A mano, si hace falta |
+| `duckdns.sh` | Avisa a DuckDNS de la IP del servidor | Cada 5 minutos |
+
+La CI prueba la copia, la restauración y el restablecimiento de la demo en
+cada PR, contra el mismo Compose de producción (trabajo "Producción").
+
+> **La demo se restablece cada noche.** Lo que cambien los visitantes dura
+> como mucho un día, y **la contraseña del admin vuelve a ser la de
+> `ADMIN_PASSWORD`** cada noche: si la cambias desde la aplicación, el cambio
+> dura hasta las 04:00.
+
+### 5.1 Publicar las imágenes
+
+El servidor descarga las imágenes de GitHub, así que primero hay que
+publicarlas:
+
+1. En GitHub, en el repositorio: **Releases** → **Draft a new release**.
+2. En *Choose a tag* escribe la versión con una `v` delante (la primera,
+   `v1.0.0-rc.1`) → *Create new tag on publish*. Título: el mismo. Marca
+   **Set as a pre-release** si la versión lleva `-rc`. **Publish release**.
+3. En la pestaña **Actions** se ejecuta la CI de esa etiqueta. Cuando acaba en
+   verde, las imágenes están en la pestaña **Packages** del perfil.
+4. **Solo la primera vez:** abre cada paquete (`gestion-de-citas-backend` y
+   `gestion-de-citas-web`) → **Package settings** → *Danger Zone* → **Change
+   visibility** → **Public**. Así el servidor las descarga sin contraseña. No
+   llevan secretos: los secretos están en el `.env.prod` del servidor.
+
+### 5.2 Cuenta de Oracle Cloud
+
+1. Entra en [oracle.com/cloud/free](https://www.oracle.com/cloud/free/) →
+   **Start for free**.
+2. **Home region:** la más cercana (por ejemplo *Spain Central (Madrid)*).
+   **No se puede cambiar después** y los servidores gratuitos solo se crean
+   en ella.
+3. La tarjeta es **solo para verificar** que eres una persona: Oracle hace un
+   cargo de prueba que devuelve. La cuenta queda en el plan gratuito y **no
+   cobra nada mientras no la pases a *Pay As You Go***. Nunca pulses
+   *Upgrade*.
+
+### 5.3 Crear el servidor
+
+En la consola de Oracle: **☰ → Compute → Instances → Create instance**.
+
+| Campo | Qué elegir |
+|---|---|
+| *Name* | `gestion-de-citas` |
+| *Image* | **Canonical Ubuntu 24.04** (no la *Minimal*) |
+| *Shape* | **Change shape → Ampere → VM.Standard.A1.Flex**, con **1 OCPU** y **2 GB** de memoria |
+| *Networking* | *Create new virtual cloud network* y *public subnet*, con **Assign a public IPv4 address** |
+| *Add SSH keys* | **Generate a key pair for me** → **Download private key**. Guárdala en `C:\Users\<tú>\.ssh\gestion-de-citas.key`. **Es la llave del servidor: no la compartas ni la subas a ningún sitio** |
+| *Boot volume* | Lo que viene (50 GB entran en el plan gratuito) |
+
+**Create**. A los pocos minutos sale *Running* y su **Public IP address**:
+apúntala.
+
+Si sale **"Out of capacity"**, Oracle no tiene máquinas ARM libres en ese
+momento: prueba otro *Availability domain* en *Placement* o vuelve a
+intentarlo más tarde (suele funcionar a otra hora o al día siguiente).
+
+**Por qué 1 CPU y 2 GB y no más:** Oracle puede recuperar un servidor
+gratuito que en 7 días use menos del 20 % de CPU, de red y (en ARM) de
+memoria
+([condiciones](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm)).
+La aplicación, en reposo, usa alrededor de 500 MB (medido con `docker stats`) y Ubuntu unos 250 MB más: en 2 GB es más del 30 %, y en 4 GB se quedaría en el límite. Los límites de memoria del Compose (1,4 GB entre los tres) caben en 2 GB, y `preparar-servidor.sh` añade 2 GB de *swap* por si algún día falta.
+
+### 5.4 Abrir 80 y 443 en Oracle
+
+Oracle tiene su propio cortafuegos delante del servidor (el de Ubuntu lo abre
+`preparar-servidor.sh`):
+
+1. En la página del servidor, pulsa la **subnet** → **Security Lists** →
+   *Default Security List* → **Add Ingress Rules**.
+2. Regla 1: *Source CIDR* `0.0.0.0/0`, *IP Protocol* **TCP**, *Destination
+   Port Range* `80,443`.
+3. **+ Another Ingress Rule**. Regla 2: `0.0.0.0/0`, **UDP**, puerto `443`
+   (HTTP/3).
+4. **Add Ingress Rules**. El 22 (SSH) ya viene abierto; nada más.
+
+### 5.5 El nombre en DuckDNS
+
+1. Entra en [duckdns.org](https://www.duckdns.org) con tu cuenta de
+   **GitHub**.
+2. Escribe el subdominio que quieras (por ejemplo `gestiondecitas`) →
+   **add domain**. Tu dirección será `https://gestiondecitas.duckdns.org`.
+3. En *current ip* pon la IP pública del servidor → **update ip**.
+4. Apunta el **token** que sale arriba. Es un secreto: va solo en el
+   `.env.prod` del servidor.
+
+### 5.6 Entrar en el servidor desde Windows
+
+En PowerShell (una sola vez, para que Windows acepte la llave, que solo
+debe poder leer tu usuario):
+
+```powershell
+icacls $HOME\.ssh\gestion-de-citas.key /inheritance:r /grant:r "$($env:USERNAME):(R)"
+```
+
+Y para entrar (cambia la IP por la tuya; la primera vez pregunta si te fías
+del servidor: `yes`):
+
+```powershell
+ssh -i $HOME\.ssh\gestion-de-citas.key ubuntu@203.0.113.10
+```
+
+Estás dentro cuando la línea empieza por `ubuntu@gestion-de-citas:~$`. Para
+salir: `exit`.
+
+### 5.7 Preparar el servidor (una vez)
+
+Dentro del servidor:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/josedfc20/gestion-de-citas/main/deploy/preparar-servidor.sh -o preparar.sh
+sudo bash preparar.sh
+```
+
+Tarda unos minutos. Al acabar, **sal (`exit`) y vuelve a entrar** para poder
+usar Docker sin `sudo`.
+
+### 5.8 El `.env.prod` del servidor
+
+```bash
+cd /opt/gestion-de-citas
+cp .env.prod.example .env.prod
+chmod 600 .env.prod
+nano .env.prod
+```
+
+`nano` es el editor del servidor: te mueves con las flechas, **Ctrl + O y
+Enter guardan** y **Ctrl + X sale**. Rellena:
+
+| Variable | Valor |
+|---|---|
+| `DOMINIO` | Tu dirección sin `https://`: `gestiondecitas.duckdns.org` |
+| `VERSION` | La versión publicada, sin la `v`: `1.0.0-rc.1` |
+| `POSTGRES_PASSWORD`, `JWT_SECRET` | Aleatorias, **distintas de las de tu PC**: genera cada una con `openssl rand -base64 36` (en otra ventana del servidor) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tu correo y una contraseña **solo para el servidor** |
+| `DEMO_PASSWORD` | La de las cuentas de demo; **será pública** (va en el README) |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Los mismos de Brevo que en tu PC (apartado 4) |
+| `DUCKDNS_SUBDOMINIO`, `DUCKDNS_TOKEN` | El subdominio sin `.duckdns.org` y el token (apartado 5.5) |
+
+Ningún valor puede llevar `$`. Comprueba DuckDNS (si no dice nada, va bien):
+
+```bash
+deploy/duckdns.sh
+```
+
+### 5.9 Arrancar
+
+```bash
+deploy/actualizar.sh 1.0.0-rc.1
+```
+
+Descarga las imágenes y arranca todo (unos minutos la primera vez). Al
+terminar, abre **https://gestiondecitas.duckdns.org**: el candado debe salir
+sin avisos. Entra con tu `ADMIN_EMAIL` y prueba "¿Has olvidado tu
+contraseña?".
+
+Las tareas de cron ya están instaladas (`crontab -l` las muestra). Lo que
+han hecho:
+
+```bash
+journalctl -t gestiondecitas --since today
+```
+
+### 5.10 Actualizar a una versión nueva
+
+1. Publica la versión (apartado 5.1), por ejemplo `v1.0.1`.
+2. En el servidor:
+
+   ```bash
+   cd /opt/gestion-de-citas
+   deploy/actualizar.sh 1.0.1
+   ```
+
+Antes de nada hace una copia de seguridad. Si la versión nueva falla, vuelve
+a la anterior con `deploy/actualizar.sh 1.0.0`; si además cambió la base de
+datos (una migración nueva), restaura la copia de justo antes (apartado
+5.11), porque las migraciones solo van hacia delante.
+
+### 5.11 Copias de seguridad
+
+Se guardan en `/opt/gestion-de-citas/copias/`, una por noche, durante 7
+días. Hacer una ahora: `deploy/copia-seguridad.sh`.
+
+**Bajarte una a tu PC** (en PowerShell, en tu PC):
+
+```powershell
+scp -i $HOME\.ssh\gestion-de-citas.key "ubuntu@203.0.113.10:/opt/gestion-de-citas/copias/*.sql.gz" .
+```
+
+**Restaurar una** (en el servidor; borra los datos actuales):
+
+```bash
+deploy/restaurar.sh                                         # lista las copias
+deploy/restaurar.sh copias/gestion_de_citas-2026-12-08_030000.sql.gz
+```
+
+### 5.12 Si algo falla
+
+```bash
+cd /opt/gestion-de-citas
+docker compose -f docker-compose.prod.yml --env-file .env.prod ps            # estado
+docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f backend
+docker stats --no-stream                                                      # memoria
+```
+
+| Qué pasa | Qué mirar |
+|---|---|
+| La dirección no abre nada | `nslookup gestiondecitas.duckdns.org` debe dar la IP del servidor (si no, `deploy/duckdns.sh`). Después, las reglas del apartado 5.4 |
+| El navegador avisa del certificado | `logs web`: Caddy explica por qué Let's Encrypt no se lo dio. Casi siempre es que el 80 no está abierto (5.4) o que `DOMINIO` está mal |
+| El backend no arranca (`unhealthy`) | `logs backend`: normalmente un valor de `.env.prod` |
+| No llegan los correos | Apartado 4, "Si no llega" |
+| Oracle avisa de que el servidor está inactivo | `free -h`: en *used* debe haber más de 410 MB (el 20 % de 2 GB). Si Oracle lo recupera, se crea otro siguiendo esta guía: los datos de la demo se regeneran solos |
+| No puedes entrar por SSH | Que la llave sea la buena y la IP la del servidor. Desde la consola de Oracle hay una *Cloud Shell* para entrar sin SSH |
+
+### 5.13 Seguridad del servidor
+
+- Solo se entra con **tu llave SSH** (Oracle no deja entrar con contraseña).
+  Si la pierdes, en la consola de Oracle se puede añadir otra.
+- `.env.prod` con `chmod 600`: solo lo lee tu usuario. Nunca va a Git.
+- Ubuntu instala solo las actualizaciones de seguridad cada día. Algunas
+  piden reiniciar; de vez en cuando: `sudo reboot` (la aplicación vuelve a
+  arrancar sola).
+- Abiertos a internet solo el 22, el 80 (redirige a HTTPS) y el 443. La base
+  de datos y el backend no se ven desde fuera.

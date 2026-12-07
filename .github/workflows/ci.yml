@@ -317,6 +317,23 @@ jobs:
           PROD_ADMIN_PASSWORD: ${{ env.ADMIN_PASSWORD }}
         run: npm run produccion
 
+      # Paso 7e: los scripts del servidor, contra este mismo Compose: copia de
+      # seguridad, restauración y restablecimiento nocturno de la demo.
+      - name: Scripts del servidor (deploy/)
+        run: |
+          shellcheck -x deploy/*.sh
+          q() { docker compose -f docker-compose.prod.yml --env-file .env.prod exec -T postgres psql -U gestion_de_citas -d gestion_de_citas -tAc "$1"; }
+          original="$(q 'select nombre from negocio')"
+          deploy/copia-seguridad.sh
+          q "update negocio set nombre = 'CAMBIADO'"
+          deploy/restaurar.sh --si copias/gestion_de_citas-*.sql.gz
+          test "$(q 'select nombre from negocio')" = "$original"
+          q "update negocio set nombre = 'CAMBIADO'"
+          deploy/restablecer-demo.sh
+          test "$(q 'select nombre from negocio')" = "$original"
+          curl -fsSk -o /dev/null -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" https://localhost/api/v1/auth/login
+
       # Paso 7c: Trivy revisa las dos imágenes (sistema, JRE, librerías de Java y el
       # programa Caddy). Primero el resumen con todo lo alto y crítico; después falla
       # solo con lo que ya tiene arreglo, salvo las excepciones de .trivyignore.yaml.

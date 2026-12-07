@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 !.env.prod.example
+# Copias de seguridad de la base de datos (deploy/copia-seguridad.sh)
+/copias/
 
 # Java / Maven
 target/

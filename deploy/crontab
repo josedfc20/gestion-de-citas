@@ -1,0 +1,12 @@
+# Tareas automáticas del servidor (paso 7e). Las instala deploy/preparar-servidor.sh.
+# Horas de Madrid: preparar-servidor.sh pone esa zona horaria en el servidor.
+# Ver qué han hecho: journalctl -t gestiondecitas --since today
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# 03:00 Copia de seguridad (guarda 7 días).
+0 3 * * * /opt/gestion-de-citas/deploy/copia-seguridad.sh 2>&1 | logger -t gestiondecitas
+# 04:00 Restablecer la demo.
+0 4 * * * /opt/gestion-de-citas/deploy/restablecer-demo.sh 2>&1 | logger -t gestiondecitas
+# Cada 5 minutos: avisar a DuckDNS de la IP.
+*/5 * * * * /opt/gestion-de-citas/deploy/duckdns.sh 2>&1 | logger -t gestiondecitas
