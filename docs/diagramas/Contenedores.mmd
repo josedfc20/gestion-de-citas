@@ -5,7 +5,7 @@ title: Contenedores de GestionDeCitas
 flowchart LR
     usuario(["Visitante, cliente,<br/>empleado o admin"])
 
-    subgraph prod["Producción: docker-compose.prod.yml (fase 7)"]
+    subgraph prod["Servidor Oracle Cloud ARM (Ubuntu): docker-compose.prod.yml (fase 7)"]
         direction LR
         caddy["<b>Caddy</b><br/>HTTPS automático<br/>(puertos 80 y 443)"]
         web["<b>Web</b><br/>React 19 + TypeScript<br/>compilada con Vite (frontend/)"]
@@ -13,7 +13,8 @@ flowchart LR
         bd[("<b>PostgreSQL 16</b><br/>esquema con Flyway")]
     end
 
-    correo["<b>Correo</b><br/>Mailpit en local<br/>(SMTP real en el paso 7d)"]
+    dns["<b>DuckDNS</b><br/>gestiondecitas.duckdns.org"]
+    correo["<b>Correo</b><br/>Brevo (SMTP con STARTTLS)<br/>Mailpit en local"]
 
     subgraph ci["CI: GitHub Actions"]
         direction TB
@@ -21,11 +22,13 @@ flowchart LR
         j2["Frontend<br/>oxlint, tsc, Vitest"]
         j3["Punta a punta<br/>Playwright (e2e/)"]
         j4["Imágenes Docker<br/>(publicadas en ghcr.io<br/>con una etiqueta v*)"]
+        j5["Web pública<br/>Playwright contra la dirección<br/>real (lunes y a mano)"]
         j1 --> j3
         j2 --> j3
         j3 --> j4
     end
 
+    usuario -. "nombre → IP" .-> dns
     usuario -- "navegador, HTTPS" --> caddy
     caddy -- "/ (archivos estáticos)" --> web
     caddy -- "/api (red interna)<br/>JSON + JWT; cookie del refresh" --> api
@@ -33,3 +36,4 @@ flowchart LR
     api -- "SMTP: recuperar contraseña" --> correo
     j3 -. "arranca y prueba<br/>la web y el backend reales" .-> web
     j4 -. "imágenes que<br/>descarga el servidor" .-> prod
+    j5 -. "HTTPS" .-> caddy

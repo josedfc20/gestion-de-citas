@@ -342,7 +342,7 @@ debe salir `[ Wrote N lines ]`**; Ctrl + X sale. Comprueba que se guardó con
 | Variable | Valor |
 |---|---|
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tu correo y una contraseña **solo para el servidor** |
-| `DEMO_PASSWORD` | La de las cuentas de demo; **será pública** (va en el README) |
+| `DEMO_PASSWORD` | `Demo-Peluqueria-2026`: **es pública** (va en el README y la usa el workflow *Web pública*, apartado 5.14). Nunca una tuya |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Los mismos de Brevo que en tu PC (apartado 4) |
 | `DUCKDNS_SUBDOMINIO`, `DUCKDNS_TOKEN` | El subdominio sin `.duckdns.org` y el token (apartado 5.5) |
 
@@ -441,3 +441,21 @@ docker stats --no-stream                                                      # 
   arrancar sola).
 - Abiertos a internet solo el 22, el 80 (redirige a HTTPS) y el 443. La base
   de datos y el backend no se ven desde fuera.
+
+### 5.14 Vigilar la web pública (paso 7f)
+
+El workflow **Web pública** (`.github/workflows/produccion-publica.yml`)
+pasa las pruebas de producción (HTTPS, cabeceras, CSP y una sesión de
+cliente que reserva y cancela) contra `https://gestiondecitas.duckdns.org`:
+
+- **Cada lunes** por la mañana, solo.
+- **A mano**: en GitHub, pestaña *Actions* → *Web pública* → *Run workflow*.
+
+Si falla, GitHub te manda un correo. Entra en la ejecución y descarga
+*informe-web-publica* para ver qué pasó; después mira el apartado 5.12.
+
+Usa la contraseña pública de la demo (`Demo-Peluqueria-2026`). Si quieres
+probar también las páginas del administrador, crea dos secretos del
+repositorio (*Settings* → *Secrets and variables* → *Actions*):
+`PROD_ADMIN_EMAIL` y `PROD_ADMIN_PASSWORD`. Sin ellos esa prueba se salta.
+Recuerda que la contraseña del admin vuelve a `ADMIN_PASSWORD` cada noche.
