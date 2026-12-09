@@ -19,6 +19,11 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -q -DskipTests package \
 # Etapa 2: solo el JRE 21 y la aplicación, separada en capas (las librerías casi
 # nunca cambian, así que una versión nueva descarga poco).
 FROM eclipse-temurin:21.0.13_9-jre-noble
+# Los parches de seguridad de Ubuntu (libc, openssl...) salen antes que una imagen
+# nueva de Temurin: se aplican al construir para que Trivy no encuentre avisos con arreglo.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 WORKDIR /app
 COPY --from=compilar /fuente/target/capas/dependencies/ ./
