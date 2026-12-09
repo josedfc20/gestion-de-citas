@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 !.env.prod.example
+# Llaves SSH del servidor: nunca en el repositorio (docs/guias/desplegar.md, 5.3)
+*.key
+*.pem
+
 # Copias de seguridad de la base de datos (deploy/copia-seguridad.sh)
 /copias/
 
