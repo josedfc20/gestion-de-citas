@@ -1,0 +1,60 @@
+# Paso 7f: las pruebas de producción (e2e/produccion/) contra la web publicada.
+# Se lanza a mano (Actions → "Web pública" → Run workflow) y cada lunes, así
+# avisa si el servidor se apaga o el certificado caduca. Si falla, GitHub
+# manda un correo al dueño del repositorio.
+name: Web pública
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Lunes a las 07:00 UTC (08:00 o 09:00 en Madrid), lejos de las tareas
+    # nocturnas del servidor (copia a las 03:00 y demo a las 04:00).
+    - cron: '0 7 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: produccion-publica
+  cancel-in-progress: false
+
+jobs:
+  pruebas:
+    name: Pruebas contra la dirección pública
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROD_URL: https://gestiondecitas.duckdns.org
+      # Pública a propósito: es la que aparece en el README para entrar en la demo.
+      PROD_DEMO_PASSWORD: Demo-Peluqueria-2026
+      # Opcionales (secretos del repositorio): sin ellos se salta la prueba del admin.
+      PROD_ADMIN_EMAIL: ${{ secrets.PROD_ADMIN_EMAIL }}
+      PROD_ADMIN_PASSWORD: ${{ secrets.PROD_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Instalar Playwright y Chromium
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Pruebas de producción
+        working-directory: e2e
+        run: npm run produccion
+
+      - name: Subir el informe
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-web-publica
+          path: |
+            e2e/playwright-report-produccion/
+            e2e/test-results-produccion/
+          retention-days: 14

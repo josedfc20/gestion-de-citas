@@ -13,7 +13,22 @@ administrator manages services, opening hours and bookings in one place.
 The first use case is a hair salon, but the design is generic (business,
 professional, service, appointment) so it can be adapted to garages, clinics
 or beauty centres. It is an end-to-end project: analysis, UML design,
-architecture, development, testing and documentation.
+architecture, development, testing, documentation and deployment.
+
+## Try it online
+
+**Demo: https://gestiondecitas.duckdns.org** (works on mobile and desktop).
+
+| Account | Password | What you can do |
+|---|---|---|
+| `cliente@demo.invalid` | `Demo-Peluqueria-2026` | Book, view and cancel appointments, book for her child |
+| `luis@demo.invalid` (or `ana@`, `marta@`) | `Demo-Peluqueria-2026` | See the weekly schedule and mark appointments as completed |
+
+You can also sign up with your own email. The demo **resets to its sample
+data every night at 04:00** (Madrid time), and its accounts cannot change
+their password or profile or delete themselves, so they keep working for
+everyone. It runs on an Oracle Cloud server with Let's Encrypt HTTPS
+([ADR-019](docs/decisiones/ADR-019-servidor-oracle-cloud.md)).
 
 > **Language note:** the user interface, the code, the API descriptions and
 > the rest of the documentation are in Spanish. This page is the English
@@ -56,7 +71,7 @@ Things that got special care:
 | Database | PostgreSQL 16 with Flyway migrations |
 | Web | React 19, TypeScript 7, Vite, React Router, TanStack Query, React Hook Form + Zod, CSS Modules |
 | Testing | JUnit 5, Testcontainers, ArchUnit, Vitest, Testing Library, MSW, Playwright, axe |
-| Infrastructure | Docker Compose, GitHub Actions |
+| Infrastructure | Docker Compose, Caddy (HTTPS), GitHub Actions, Oracle Cloud (ARM), Brevo (email) |
 
 ## Run it locally
 

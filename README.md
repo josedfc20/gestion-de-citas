@@ -13,7 +13,22 @@ administrador gestiona servicios, horarios y reservas desde un solo sitio.
 El primer caso es una peluquería, pero el diseño es genérico (negocio,
 profesional, servicio, cita) para adaptarlo a talleres, consultas o centros
 de estética. Es un proyecto completo de principio a fin: análisis, diseño
-UML, arquitectura, desarrollo, pruebas y documentación.
+UML, arquitectura, desarrollo, pruebas, documentación y despliegue.
+
+## Pruébalo en línea
+
+**Demo: https://gestiondecitas.duckdns.org** (abre en el móvil o el ordenador).
+
+| Cuenta | Contraseña | Qué puedes hacer |
+|---|---|---|
+| `cliente@demo.invalid` | `Demo-Peluqueria-2026` | Reservar, ver y cancelar citas, reservar para su hija menor |
+| `luis@demo.invalid` (o `ana@`, `marta@`) | `Demo-Peluqueria-2026` | Ver la agenda semanal y marcar citas como completadas |
+
+También puedes registrarte con tu correo. La demo **vuelve a sus datos de
+ejemplo cada noche a las 04:00** (hora de Madrid), y sus cuentas no pueden
+cambiar la contraseña ni el perfil ni borrarse, para que sigan funcionando
+para todos. Está en un servidor de Oracle Cloud con HTTPS de Let's Encrypt
+([ADR-019](docs/decisiones/ADR-019-servidor-oracle-cloud.md)).
 
 | Horas libres de un profesional | Agenda semanal del empleado |
 |---|---|
@@ -52,7 +67,7 @@ Detalles que se cuidaron:
 | Base de datos | PostgreSQL 16 con migraciones Flyway |
 | Web | React 19, TypeScript 7, Vite, React Router, TanStack Query, React Hook Form + Zod, CSS Modules |
 | Pruebas | JUnit 5, Testcontainers, ArchUnit, Vitest, Testing Library, MSW, Playwright, axe |
-| Infraestructura | Docker Compose, GitHub Actions |
+| Infraestructura | Docker Compose, Caddy (HTTPS), GitHub Actions, Oracle Cloud (ARM), Brevo (correo) |
 
 ## Probarlo en local
 

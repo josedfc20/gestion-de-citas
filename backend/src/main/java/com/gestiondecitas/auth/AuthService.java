@@ -15,6 +15,7 @@ import com.gestiondecitas.auth.dto.RegistroRequest;
 import com.gestiondecitas.auth.dto.UsuarioResumen;
 import com.gestiondecitas.negocio.Negocio;
 import com.gestiondecitas.negocio.NegocioRepository;
+import com.gestiondecitas.shared.demo.CuentasDemo;
 import com.gestiondecitas.shared.error.DatoDuplicadoException;
 import com.gestiondecitas.shared.error.NoAutenticadoException;
 import com.gestiondecitas.shared.error.RecursoNoEncontradoException;
@@ -41,11 +42,13 @@ public class AuthService {
     private final TokensDeSesion tokens;
     private final LimiteIntentosLogin limiteIntentos;
     private final Clock clock;
+    private final CuentasDemo cuentasDemo;
     /** Hash con el que se compara cuando el correo no existe, para tardar lo mismo. */
     private final String hashFalso;
 
     public AuthService(UsuarioRepository usuarios, RefreshTokenRepository refreshTokens, NegocioRepository negocios,
-            PasswordEncoder passwordEncoder, TokensDeSesion tokens, LimiteIntentosLogin limiteIntentos, Clock clock) {
+            PasswordEncoder passwordEncoder, TokensDeSesion tokens, LimiteIntentosLogin limiteIntentos, Clock clock,
+            CuentasDemo cuentasDemo) {
         this.usuarios = usuarios;
         this.refreshTokens = refreshTokens;
         this.negocios = negocios;
@@ -53,6 +56,7 @@ public class AuthService {
         this.tokens = tokens;
         this.limiteIntentos = limiteIntentos;
         this.clock = clock;
+        this.cuentasDemo = cuentasDemo;
         this.hashFalso = passwordEncoder.encode("contraseña-que-nunca-coincide");
     }
 
@@ -142,6 +146,7 @@ public class AuthService {
     public SesionEmitida cambiarPassword(Long usuarioId, CambioPasswordRequest datos) {
         Usuario usuario = usuarios.findById(usuarioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("El usuario no existe."));
+        cuentasDemo.comprobarQueSePuedeModificar(usuario.getEmail(), CuentasDemo.NO_CAMBIAR_PASSWORD);
         if (!passwordEncoder.matches(datos.passwordActual(), usuario.getPasswordHash())) {
             throw new ReglaNegocioException("La contraseña actual no es correcta.");
         }

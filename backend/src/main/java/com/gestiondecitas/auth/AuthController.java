@@ -105,7 +105,8 @@ public class AuthController {
     }
 
     @Operation(summary = "Cambiar mi contraseña (CU-004, RN-005)",
-            description = "Cierra las demás sesiones y devuelve tokens nuevos.")
+            description = "Cierra las demás sesiones y devuelve tokens nuevos."
+                    + " En la demo pública, las cuentas @demo.invalid reciben 403.")
     @PutMapping("/me/password")
     public ResponseEntity<SesionResponse> cambiarPassword(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CambioPasswordRequest datos) {

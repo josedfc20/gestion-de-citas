@@ -4,6 +4,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.gestiondecitas.shared.demo.CuentasDemo;
 import com.gestiondecitas.shared.error.DatoDuplicadoException;
 import com.gestiondecitas.shared.error.RecursoNoEncontradoException;
 import com.gestiondecitas.usuario.dto.ActualizarPerfilRequest;
@@ -16,9 +17,11 @@ public class PerfilService {
     private static final String CORREO_EN_USO = "Ese correo ya lo usa otra cuenta.";
 
     private final UsuarioRepository usuarios;
+    private final CuentasDemo cuentasDemo;
 
-    public PerfilService(UsuarioRepository usuarios) {
+    public PerfilService(UsuarioRepository usuarios, CuentasDemo cuentasDemo) {
         this.usuarios = usuarios;
+        this.cuentasDemo = cuentasDemo;
     }
 
     @Transactional(readOnly = true)
@@ -29,6 +32,7 @@ public class PerfilService {
     @Transactional
     public PerfilResponse actualizar(Long usuarioId, ActualizarPerfilRequest datos) {
         Usuario usuario = buscar(usuarioId);
+        cuentasDemo.comprobarQueSePuedeModificar(usuario.getEmail(), CuentasDemo.NO_CAMBIAR_PERFIL);
         String email = Usuario.normalizarEmail(datos.email());
         if (usuarios.existsByEmailAndIdNot(email, usuarioId)) {
             throw new DatoDuplicadoException(CORREO_EN_USO);

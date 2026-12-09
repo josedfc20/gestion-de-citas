@@ -17,7 +17,7 @@ Todo lo que no es código. Si es la primera vez, sigue este orden:
 
 | Carpeta | Qué hay |
 |---|---|
-| [`decisiones/`](decisiones/README.md) | ADR-001 a ADR-018: contexto, decisión, alternativas descartadas y consecuencias |
+| [`decisiones/`](decisiones/README.md) | ADR-001 a ADR-020: contexto, decisión, alternativas descartadas y consecuencias |
 | [`diagramas/`](diagramas/) | UML y base de datos (los `.mmd` y `.drawio` son los originales; los `.png`, las imágenes) |
 | [`api/`](api/README.md) | `openapi.json`, la especificación de la API, vigilada por una prueba |
 | [`guias/`](guias/) | Cómo instalar el entorno, arrancar el backend y la web, pasar las E2E, usar la aplicación y desplegarla |

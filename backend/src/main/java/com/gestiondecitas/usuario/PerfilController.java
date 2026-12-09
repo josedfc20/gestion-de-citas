@@ -46,7 +46,8 @@ public class PerfilController {
         return perfilService.obtener(Long.valueOf(jwt.getSubject()));
     }
 
-    @Operation(summary = "Modificar mis datos (CU-004)")
+    @Operation(summary = "Modificar mis datos (CU-004)",
+            description = "En la demo pública, las cuentas @demo.invalid reciben 403.")
     @PutMapping
     public PerfilResponse actualizar(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody ActualizarPerfilRequest datos) {
@@ -64,7 +65,8 @@ public class PerfilController {
     }
 
     @Operation(summary = "Eliminar mi cuenta (CU-004, RGPD)",
-            description = "Solo clientes. Pide la contraseña y anonimiza los datos; las citas quedan como historial.")
+            description = "Solo clientes. Pide la contraseña y anonimiza los datos; las citas quedan como historial."
+                    + " En la demo pública, las cuentas @demo.invalid reciben 403.")
     @DeleteMapping
     public ResponseEntity<Void> eliminarCuenta(@AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody EliminarCuentaRequest datos) {

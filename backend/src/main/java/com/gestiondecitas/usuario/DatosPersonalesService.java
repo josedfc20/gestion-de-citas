@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.gestiondecitas.auth.RefreshTokenRepository;
 import com.gestiondecitas.auth.TokenRecuperacionRepository;
+import com.gestiondecitas.shared.demo.CuentasDemo;
 import com.gestiondecitas.shared.error.RecursoNoEncontradoException;
 import com.gestiondecitas.shared.error.ReglaNegocioException;
 import com.gestiondecitas.usuario.dto.DatosPersonalesResponse;
@@ -31,16 +32,18 @@ public class DatosPersonalesService {
     private final PasswordEncoder passwordEncoder;
     private final List<AportaDatosPersonales> otrosDatos;
     private final Clock clock;
+    private final CuentasDemo cuentasDemo;
 
     public DatosPersonalesService(UsuarioRepository usuarios, RefreshTokenRepository refreshTokens,
             TokenRecuperacionRepository tokensRecuperacion, PasswordEncoder passwordEncoder,
-            List<AportaDatosPersonales> otrosDatos, Clock clock) {
+            List<AportaDatosPersonales> otrosDatos, Clock clock, CuentasDemo cuentasDemo) {
         this.usuarios = usuarios;
         this.refreshTokens = refreshTokens;
         this.tokensRecuperacion = tokensRecuperacion;
         this.passwordEncoder = passwordEncoder;
         this.otrosDatos = otrosDatos;
         this.clock = clock;
+        this.cuentasDemo = cuentasDemo;
     }
 
     @Transactional(readOnly = true)
@@ -72,6 +75,7 @@ public class DatosPersonalesService {
     @Transactional
     public void eliminarCuenta(Long usuarioId, String password) {
         Usuario usuario = buscar(usuarioId);
+        cuentasDemo.comprobarQueSePuedeModificar(usuario.getEmail(), CuentasDemo.NO_BORRAR_CUENTA);
         if (usuario.isEliminado() || !passwordEncoder.matches(password, usuario.getPasswordHash())) {
             throw new ReglaNegocioException("La contraseña no es correcta.");
         }

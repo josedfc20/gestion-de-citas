@@ -2403,7 +2403,7 @@
     },
     "/api/v1/me" : {
       "delete" : {
-        "description" : "Solo clientes. Pide la contraseña y anonimiza los datos; las citas quedan como historial.",
+        "description" : "Solo clientes. Pide la contraseña y anonimiza los datos; las citas quedan como historial. En la demo pública, las cuentas @demo.invalid reciben 403.",
         "operationId" : "eliminarCuenta",
         "requestBody" : {
           "content" : {
@@ -2441,6 +2441,7 @@
         "tags" : [ "Mi perfil" ]
       },
       "put" : {
+        "description" : "En la demo pública, las cuentas @demo.invalid reciben 403.",
         "operationId" : "actualizar",
         "requestBody" : {
           "content" : {
@@ -2674,7 +2675,7 @@
     },
     "/api/v1/me/password" : {
       "put" : {
-        "description" : "Cierra las demás sesiones y devuelve tokens nuevos.",
+        "description" : "Cierra las demás sesiones y devuelve tokens nuevos. En la demo pública, las cuentas @demo.invalid reciben 403.",
         "operationId" : "cambiarPassword",
         "requestBody" : {
           "content" : {
