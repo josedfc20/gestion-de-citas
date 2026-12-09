@@ -197,29 +197,59 @@ publicarlas:
    **No se puede cambiar después** y los servidores gratuitos solo se crean
    en ella.
 3. La tarjeta es **solo para verificar** que eres una persona: Oracle hace un
-   cargo de prueba que devuelve. La cuenta queda en el plan gratuito y **no
-   cobra nada mientras no la pases a *Pay As You Go***. Nunca pulses
-   *Upgrade*.
+   cargo de prueba que devuelve.
+4. **Pasa la cuenta a *Pay As You Go*** (☰ → *Billing & Cost Management* →
+   *Upgrade and Manage Payment*; como particular, *Individual* y *Tax
+   information is not available*). Con la cuenta gratuita, crear el servidor
+   ARM suele fallar durante días con *Out of capacity*; con la de pago se
+   creó al primer intento. Lo de esta guía **sigue sin costar nada**: Oracle
+   no cobra lo que está dentro de los límites gratuitos. El cambio hace una
+   **retención de unos 93 € en la tarjeta**, que el banco devuelve en unos
+   días, y tarda unos minutos (llega un correo).
+5. **Alerta de presupuesto de 1 €**, para enterarte si algo se cobra:
+   ☰ → *Billing & Cost Management* → **Budgets** → *Create Budget*: nombre
+   `alerta-1-euro`, *Compartment* el raíz, importe `1`, y en *Budget alert
+   rule* tipo *Actual Spend*, *Percentage of budget* `1` y tu correo.
 
 ### 5.3 Crear el servidor
 
-En la consola de Oracle: **☰ → Compute → Instances → Create instance**.
+**Primero la red** (si la crea el formulario del servidor, no deja elegir la
+IP pública ni la llave): ☰ → **Networking** → **Virtual cloud networks** →
+**Start VCN Wizard** → *Create VCN with Internet Connectivity*, con el nombre
+`gestion-de-citas-red` y el resto como viene → **Create**.
+
+**La llave SSH**, en PowerShell, si aún no la tienes (deja la contraseña vacía
+pulsando Enter dos veces):
+
+```powershell
+mkdir $HOME\.ssh -Force
+ssh-keygen -t ed25519 -f $HOME\.ssh\gestion-de-citas.key
+```
+
+Crea dos archivos: `gestion-de-citas.key` (la privada: **es la llave del
+servidor, no la compartas ni la guardes dentro del proyecto**) y
+`gestion-de-citas.key.pub` (la pública, que se sube a Oracle y no es secreta).
+
+Después, el servidor: **☰ → Compute → Instances → Create instance**.
 
 | Campo | Qué elegir |
 |---|---|
 | *Name* | `gestion-de-citas` |
-| *Image* | **Canonical Ubuntu 24.04** (no la *Minimal*) |
-| *Shape* | **Change shape → Ampere → VM.Standard.A1.Flex**, con **1 OCPU** y **2 GB** de memoria |
-| *Networking* | *Create new virtual cloud network* y *public subnet*, con **Assign a public IPv4 address** |
-| *Add SSH keys* | **Generate a key pair for me** → **Download private key**. Guárdala en `C:\Users\<tú>\.ssh\gestion-de-citas.key`. **Es la llave del servidor: no la compartas ni la subas a ningún sitio** |
+| *Image* | **Canonical Ubuntu 24.04** (no la *Minimal* ni otra versión) |
+| *Shape* | *Virtual machine* → **Ampere** → **VM.Standard.A1.Flex**, con **1 OCPU** y **2 GB** de memoria; debe poner *Always Free-eligible*. Nunca pulses *Upgrade* aquí |
+| *Networking* | **Select existing virtual cloud network** → `gestion-de-citas-red` → **Select existing subnet** → la *public subnet*, con la IP pública automática |
+| *SSH keys* | **Upload public key files (.pub)** → `C:\Users\<tú>\.ssh\gestion-de-citas.key.pub` |
 | *Boot volume* | Lo que viene (50 GB entran en el plan gratuito) |
 
-**Create**. A los pocos minutos sale *Running* y su **Public IP address**:
-apúntala.
+En **Review**, antes de **Create**, comprueba *Public IPv4 address: Yes*, que
+hay una llave en *SSH keys* y que *View estimated cost* da 0. A los pocos
+minutos sale *Running* y, en *Details*, su **Public IPv4 address**: apúntala.
 
 Si sale **"Out of capacity"**, Oracle no tiene máquinas ARM libres en ese
-momento: prueba otro *Availability domain* en *Placement* o vuelve a
-intentarlo más tarde (suele funcionar a otra hora o al día siguiente).
+momento (Madrid solo tiene una zona). Con la cuenta de pago (5.2) no
+debería pasar; si pasa, vuelve a intentarlo a otra hora. *Madrid 3* y las
+demás regiones no sirven: el servidor gratuito solo se crea en la región
+de origen.
 
 **Por qué 1 CPU y 2 GB y no más:** Oracle puede recuperar un servidor
 gratuito que en 7 días use menos del 20 % de CPU, de red y (en ARM) de
@@ -252,22 +282,28 @@ Oracle tiene su propio cortafuegos delante del servidor (el de Ubuntu lo abre
 
 ### 5.6 Entrar en el servidor desde Windows
 
-En PowerShell (una sola vez, para que Windows acepte la llave, que solo
-debe poder leer tu usuario):
+En PowerShell, una sola vez: la llave solo debe poder leerla tu usuario (si
+no, ssh dice *Permission denied* o *Bad permissions* y la ignora):
 
 ```powershell
-icacls $HOME\.ssh\gestion-de-citas.key /inheritance:r /grant:r "$($env:USERNAME):(R)"
+icacls $HOME\.ssh\gestion-de-citas.key /reset
+icacls $HOME\.ssh\gestion-de-citas.key /inheritance:r
+icacls $HOME\.ssh\gestion-de-citas.key /grant:r "$(whoami):(R)"
 ```
 
-Y para entrar (cambia la IP por la tuya; la primera vez pregunta si te fías
-del servidor: `yes`):
+`icacls $HOME\.ssh\gestion-de-citas.key` debe mostrar una sola línea, la
+tuya. Para entrar, **cambia `203.0.113.10` por la IP del servidor** (o pon
+`gestiondecitas.duckdns.org`; la primera vez pregunta si te fías del
+servidor: `yes`):
 
 ```powershell
 ssh -i $HOME\.ssh\gestion-de-citas.key ubuntu@203.0.113.10
 ```
 
 Estás dentro cuando la línea empieza por `ubuntu@gestion-de-citas:~$`. Para
-salir: `exit`.
+salir: `exit`. **Al entrar siempre empiezas en tu carpeta personal (`~`)**:
+antes de usar `deploy/...`, ve a la de la aplicación con
+`cd /opt/gestion-de-citas`.
 
 ### 5.7 Preparar el servidor (una vez)
 
@@ -278,26 +314,33 @@ curl -fsSL https://raw.githubusercontent.com/josedfc20/gestion-de-citas/main/dep
 sudo bash preparar.sh
 ```
 
-Tarda unos minutos. Al acabar, **sal (`exit`) y vuelve a entrar** para poder
-usar Docker sin `sudo`.
+Tarda de 5 a 10 minutos (si sale una pantalla preguntando qué servicios
+reiniciar, Enter). Al acabar, reinicia el servidor para aplicar las
+actualizaciones (`sudo reboot`), espera un par de minutos y vuelve a entrar:
+así además Docker funciona sin `sudo` (`docker ps` no debe dar error). Si al
+entrar ofrece una versión nueva de Ubuntu (`do-release-upgrade`), no la
+instales.
 
 ### 5.8 El `.env.prod` del servidor
+
+Primero lo que no tienes que escribir tú (el dominio, la versión, el
+subdominio y dos claves aleatorias que nunca necesitas saber):
 
 ```bash
 cd /opt/gestion-de-citas
 cp .env.prod.example .env.prod
 chmod 600 .env.prod
+sed -i "s|^DOMINIO=.*|DOMINIO=gestiondecitas.duckdns.org|; s|^VERSION=.*|VERSION=1.0.0-rc.1|; s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|; s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|; s|^DUCKDNS_SUBDOMINIO=.*|DUCKDNS_SUBDOMINIO=gestiondecitas|" .env.prod
 nano .env.prod
 ```
 
-`nano` es el editor del servidor: te mueves con las flechas, **Ctrl + O y
-Enter guardan** y **Ctrl + X sale**. Rellena:
+`nano` es el editor del servidor: te mueves con las flechas (el ratón no
+sirve) y pegas con clic derecho. **Para guardar: Ctrl + O, Enter, y abajo
+debe salir `[ Wrote N lines ]`**; Ctrl + X sale. Comprueba que se guardó con
+`ls -l .env.prod`: la hora debe ser la de ahora. Rellena:
 
 | Variable | Valor |
 |---|---|
-| `DOMINIO` | Tu dirección sin `https://`: `gestiondecitas.duckdns.org` |
-| `VERSION` | La versión publicada, sin la `v`: `1.0.0-rc.1` |
-| `POSTGRES_PASSWORD`, `JWT_SECRET` | Aleatorias, **distintas de las de tu PC**: genera cada una con `openssl rand -base64 36` (en otra ventana del servidor) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Tu correo y una contraseña **solo para el servidor** |
 | `DEMO_PASSWORD` | La de las cuentas de demo; **será pública** (va en el README) |
 | `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Los mismos de Brevo que en tu PC (apartado 4) |
@@ -315,10 +358,20 @@ deploy/duckdns.sh
 deploy/actualizar.sh 1.0.0-rc.1
 ```
 
-Descarga las imágenes y arranca todo (unos minutos la primera vez). Al
-terminar, abre **https://gestiondecitas.duckdns.org**: el candado debe salir
-sin avisos. Entra con tu `ADMIN_EMAIL` y prueba "¿Has olvidado tu
-contraseña?".
+Descarga las imágenes y arranca todo (unos minutos la primera vez; al final
+dice *Actualizado a la versión 1.0.0-rc.1*). Comprueba:
+
+1. **https://gestiondecitas.duckdns.org** abre con el candado, sin avisos.
+2. Entras con `cliente@demo.invalid` (y `luis@`, `ana@` y `marta@demo.invalid`
+   como empleados) con la contraseña de `DEMO_PASSWORD` tal como está en el
+   archivo (`grep '^DEMO_PASSWORD=' .env.prod`).
+3. Entras como admin con tu `ADMIN_EMAIL`.
+4. "¿Has olvidado tu contraseña?" **con tu `ADMIN_EMAIL`** te manda el correo,
+   y el enlace abre la página de tu dirección. Ojo: así cambias la contraseña
+   **del admin** (hasta el restablecimiento de las 04:00). Con las cuentas de
+   demo no llega nada: sus correos acaban en `.invalid`, un dominio que no
+   existe.
+5. Desde el móvil, con datos y sin wifi, también abre.
 
 Las tareas de cron ya están instaladas (`crontab -l` las muestra). Lo que
 han hecho:
