@@ -16,7 +16,7 @@
 | CU | Caso de uso | Backend | Web | E2E | Estado |
 |---|---|---|---|---|---|
 | CU-001 | Registrarse | `RegistroTest`, `EdadMinimaTest`, `PoliticaPasswordTest` | `Registro.test` › registro | `cliente` | ✅ |
-| CU-002 | Iniciar sesión | `LoginTest`, `LimiteIntentosLoginTest`, `SesionTest`, `JwtServiceTest`, `PerfilProduccionTest` (detrás del proxy cada IP real tiene su límite, D-9) | `Login.test` › login, `sesion.test`, `cliente.test` | `cliente` (y todas las demás) | ✅ |
+| CU-002 | Iniciar sesión | `LoginTest`, `LimiteIntentosLoginTest`, `SesionTest` (con la respuesta perdida al recargar, D-10), `JwtServiceTest`, `PerfilProduccionTest` (detrás del proxy cada IP real tiene su límite, D-9) | `Login.test` › login, `sesion.test`, `cliente.test` | `cliente` (y todas las demás) | ✅ |
 | CU-003 | Cerrar sesión | `SesionTest` (elLogout…) | `sesion.test` (cerrar sesión…) | `cliente` | ✅ |
 | CU-004 | Modificar perfil | `PerfilYPasswordTest` | `Cuenta.test` › perfil | `rgpd` (descargar datos y eliminar la cuenta) | ✅ |
 | CU-005 | Consultar servicios y precios | `ServiciosTest` (…SaleEnElCatalogoPublico, desactivarLoOcultaDelPublico…), `SeguridadTest` (lasConsultasDelCatalogoSonPublicas) | `ZonaPublica.test` | `cliente` | ✅ |

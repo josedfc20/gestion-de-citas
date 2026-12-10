@@ -1,6 +1,7 @@
 package com.gestiondecitas.auth;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Period;
 
@@ -34,6 +35,8 @@ public class AuthService {
 
     static final String CREDENCIALES_NO_VALIDAS = "Correo o contraseña no válidos.";
     static final String SESION_NO_VALIDA = "La sesión ha caducado. Vuelve a iniciar sesión.";
+    /** D-10, ADR-021: tiempo en que un token recién rotado aún se acepta si se perdió la respuesta. */
+    static final Duration MARGEN_RESPUESTA_PERDIDA = Duration.ofSeconds(10);
 
     private final UsuarioRepository usuarios;
     private final RefreshTokenRepository refreshTokens;
@@ -108,6 +111,9 @@ public class AuthService {
      * Renueva la sesión con rotación: el token usado se revoca y se crea otro. Si
      * llega un token ya revocado, alguien lo ha copiado: se cierran todas las
      * sesiones del usuario (por eso no se deshace la transacción al lanzar el 401).
+     * Excepción (D-10, ADR-021): si se rotó hace menos de 10 segundos y el token que
+     * lo sustituyó no se ha usado ni revocado, la respuesta se perdió por el camino
+     * (el usuario recargó la página): se sustituye ese token por otro nuevo.
      */
     @Transactional(noRollbackFor = NoAutenticadoException.class)
     public SesionEmitida renovar(String refreshToken) {
@@ -118,6 +124,13 @@ public class AuthService {
                 .orElseThrow(() -> new NoAutenticadoException(SESION_NO_VALIDA));
         Usuario usuario = guardado.getUsuario();
         if (guardado.isRevocado()) {
+            RefreshToken perdido = guardado.getReemplazadoPor();
+            if (guardado.respuestaPerdida(clock.instant(), MARGEN_RESPUESTA_PERDIDA) && usuario.isActivo()
+                    && perdido.getReemplazadoPor() == null) {
+                SesionEmitida sesion = tokens.rotar(perdido);
+                guardado.redirigir(perdido.getReemplazadoPor());
+                return sesion;
+            }
             refreshTokens.revocarTodos(usuario.getId());
             throw new NoAutenticadoException(SESION_NO_VALIDA);
         }
@@ -125,8 +138,7 @@ public class AuthService {
             guardado.revocar();
             throw new NoAutenticadoException(SESION_NO_VALIDA);
         }
-        guardado.revocar();
-        return tokens.emitir(usuario);
+        return tokens.rotar(guardado);
     }
 
     /** CU-003. Siempre termina bien: si no hay sesión, no hay nada que cerrar. */

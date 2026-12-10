@@ -44,6 +44,7 @@ versión y no tiene ficha aquí.
 | [D-7](#d-7) | 05/11/2026 | Prueba manual, M-5 (5e) | "Buscar cliente" del admin no se entendía | arreglado (PR #21) |
 | [D-8](#d-8) | 13/11/2026 | Revisión de las capturas del 6c | La captura en modo oscuro salía a mitad de una transición | arreglado (PR #25) |
 | [D-9](#d-9) | 14/11/2026 | Revisión del código para la fase 7 (7.0) | Detrás del proxy, todos compartirían el límite de intentos de login | arreglado (7a) |
+| [D-10](#d-10) | 09/12/2026 | CI de `main` tras el PR #52 (7f) | Al recargar justo mientras se renovaba la sesión, se cerraba | arreglado (D-10) |
 
 ## Fichas
 
@@ -268,3 +269,36 @@ versión y no tiene ficha aquí.
 - **Lo aprendido:** todo lo que depende de quién hace la petición (límites,
   registros) hay que revisarlo cuando aparece un proxy delante.
 
+### D-10
+
+**Recargar la página justo mientras se renueva la sesión la cerraba**
+
+- **Dónde salió:** en la CI de `main` tras fusionar el PR #52 (7f), el
+  09/12/2026. La prueba `e2e/produccion/sesion.spec.ts` ("al recargar sigue
+  con la sesión") falló una vez; el mismo código pasó en el PR y en la
+  etiqueta `v1.0.0`.
+- **Qué se vio:** después de recargar, la web estaba en el login en vez de
+  en "Mis citas".
+- **Causa:** al abrir una página la web renueva la sesión (`POST
+  /auth/refresh`), y el servidor rota el refresh token: revoca el viejo y
+  manda otro en la cookie. La prueba recargaba en cuanto terminaba de cargar
+  la página, con esa petición aún en camino: el servidor ya había rotado,
+  pero el navegador cortó la respuesta y se quedó con el token viejo. Al
+  mandarlo otra vez, el servidor lo tomó por un token robado (ADR-007) y
+  cerró todas las sesiones. A una persona le pasaría si recargase en ese
+  mismo instante.
+- **Solución:** el servidor apunta qué token sustituyó a cada uno y cuándo
+  (migración V8). Si llega un token rotado hace menos de 10 segundos y el que
+  lo sustituyó no se ha usado ni revocado, la respuesta se perdió: se
+  sustituye ese por otro nuevo y la sesión sigue (ADR-021). Pasados los 10
+  segundos, o si el nuevo ya se usó, sigue siendo un robo y se cierran todas.
+  La prueba de producción espera además a que "Mis citas" se vea antes de
+  recargar.
+- **PR:** el del D-10.
+- **Prueba que lo vigila:** en `SesionTest`, cinco pruebas: respuesta
+  perdida, dos seguidas, robo pasado el margen, robo con el token nuevo ya
+  usado y token viejo tras cerrar sesión.
+- **Lo aprendido:** una prueba que falla una vez de cada muchas puede estar
+  avisando de un fallo real de la aplicación, no solo de la prueba. La
+  rotación de tokens necesita tolerar que una respuesta se pierda por el
+  camino.

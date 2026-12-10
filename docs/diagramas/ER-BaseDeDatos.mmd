@@ -1,5 +1,5 @@
 ---
-title: Esquema de la base de datos (migraciones V1 a V7)
+title: Esquema de la base de datos (migraciones V1 a V8)
 ---
 erDiagram
     negocio ||--o{ tramo_horario : "horario general"
@@ -8,6 +8,7 @@ erDiagram
     usuario ||--o| empleado : "es"
     usuario ||--o{ token_recuperacion : "tiene"
     usuario ||--o{ refresh_token : "sesiones"
+    refresh_token |o--o| refresh_token : "reemplazado por"
     cliente ||--o{ beneficiario : "responsable de"
     cliente ||--o{ cita : "reserva"
     empleado ||--o{ cita : "atiende"
@@ -65,6 +66,8 @@ erDiagram
         timestamptz expira_en
         boolean revocado
         timestamptz creado_en
+        bigint reemplazado_por FK
+        timestamptz reemplazado_en
     }
     beneficiario {
         bigint id PK

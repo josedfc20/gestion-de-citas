@@ -58,6 +58,7 @@ class SesionTest {
     void reutilizarUnRefreshTokenYaUsadoCierraTodasLasSesiones() throws Exception {
         var sesion = api.clienteConSesion();
         Cookie nueva = refresh(sesion.refreshToken()).andReturn().getResponse().getCookie("refresh_token");
+        pasarElMargen(sesion.refreshToken());
 
         // Alguien usa el token viejo (robado): 401 y se revocan todos, también el nuevo.
         refresh(sesion.refreshToken())
@@ -114,5 +115,68 @@ class SesionTest {
 
     private org.springframework.test.web.servlet.ResultActions refresh(Cookie cookie) throws Exception {
         return mockMvc.perform(post("/api/v1/auth/refresh").cookie(cookie));
+    }
+
+    // ---------- D-10: la respuesta de la renovación se pierde (recargar la página) ----------
+
+    @Test
+    void siSePierdeLaRespuestaElTokenViejoSirveUnosSegundosYDaOtroNuevo() throws Exception {
+        var sesion = api.clienteConSesion();
+        Cookie perdida = refresh(sesion.refreshToken()).andReturn().getResponse().getCookie("refresh_token");
+
+        // El navegador no recibió "perdida" y vuelve a mandar el token viejo.
+        Cookie otra = refresh(sesion.refreshToken())
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("refresh_token");
+
+        assertThat(otra.getValue()).isNotEqualTo(perdida.getValue());
+        refresh(otra).andExpect(status().isOk());
+    }
+
+    @Test
+    void pasadoElMargenElTokenViejoVuelveASerUnRobo() throws Exception {
+        var sesion = api.clienteConSesion();
+        Cookie perdida = refresh(sesion.refreshToken()).andReturn().getResponse().getCookie("refresh_token");
+        pasarElMargen(sesion.refreshToken());
+
+        refresh(sesion.refreshToken()).andExpect(status().isUnauthorized());
+        refresh(perdida).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void siSePierdenDosRespuestasSeguidasTambienSigueDentro() throws Exception {
+        var sesion = api.clienteConSesion();
+        refresh(sesion.refreshToken()).andExpect(status().isOk());
+        refresh(sesion.refreshToken()).andExpect(status().isOk());
+
+        Cookie ultima = refresh(sesion.refreshToken())
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getCookie("refresh_token");
+        refresh(ultima).andExpect(status().isOk());
+    }
+
+    @Test
+    void siElTokenNuevoYaSeUsoElViejoEsUnRoboAunqueSeaEnSeguida() throws Exception {
+        var sesion = api.clienteConSesion();
+        Cookie nueva = refresh(sesion.refreshToken()).andReturn().getResponse().getCookie("refresh_token");
+        Cookie siguiente = refresh(nueva).andReturn().getResponse().getCookie("refresh_token");
+
+        refresh(sesion.refreshToken()).andExpect(status().isUnauthorized());
+        refresh(siguiente).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void trasCerrarSesionElTokenViejoNoVuelveAEntrar() throws Exception {
+        var sesion = api.clienteConSesion();
+        Cookie nueva = refresh(sesion.refreshToken()).andReturn().getResponse().getCookie("refresh_token");
+        mockMvc.perform(post("/api/v1/auth/logout").cookie(nueva)).andExpect(status().isNoContent());
+
+        refresh(sesion.refreshToken()).andExpect(status().isUnauthorized());
+    }
+
+    /** Lleva la rotación del token más allá del margen de D-10 (10 segundos). */
+    private void pasarElMargen(Cookie token) {
+        jdbc.update("UPDATE refresh_token SET reemplazado_en = reemplazado_en - interval '11 seconds' "
+                + "WHERE token_hash = ?", TokensDeSesion.hash(token.getValue()));
     }
 }

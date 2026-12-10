@@ -48,6 +48,11 @@ updates:
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: Europe/Madrid }
     open-pull-requests-limit: 5
     commit-message: { prefix: "chore(deps)" }
+    # D-10: cambiar de versión de Java (21 → 24, 25...) es una decisión (ADR-003), no
+    # una actualización: Dependabot solo propone parches de Java 21.
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
 
   # Imágenes de docker-compose.yml y docker-compose.prod.yml (PostgreSQL, Mailpit).
   - package-ecosystem: docker-compose
@@ -55,3 +60,8 @@ updates:
     schedule: { interval: weekly, day: monday, time: "07:00", timezone: Europe/Madrid }
     open-pull-requests-limit: 5
     commit-message: { prefix: "chore(deps)" }
+    # Una versión grande de PostgreSQL (16 → 17) no lee los datos de la anterior:
+    # se cambia a mano, con copia y restauración.
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
