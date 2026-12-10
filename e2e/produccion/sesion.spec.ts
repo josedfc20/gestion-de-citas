@@ -16,6 +16,8 @@ test('el cliente de la demo entra, sigue dentro al recargar, reserva, cancela y 
 
   await test.step('al recargar sigue con la sesión', async () => {
     await page.goto('/mis-citas')
+    // D-10: antes de recargar, que la web termine de renovar la sesión al abrirse.
+    await expect(page.getByRole('heading', { name: 'Mis citas', level: 1 })).toBeVisible()
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Mis citas', level: 1 })).toBeVisible()
   })

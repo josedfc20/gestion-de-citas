@@ -1,5 +1,6 @@
 package com.gestiondecitas.auth;
 
+import java.time.Duration;
 import java.time.Instant;
 
 import jakarta.persistence.Column;
@@ -42,6 +43,14 @@ public class RefreshToken {
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant creadoEn;
 
+    /** El token que lo sustituyó al renovar la sesión (D-10); vacío si se revocó por otro motivo. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reemplazado_por")
+    private RefreshToken reemplazadoPor;
+
+    @Column(name = "reemplazado_en")
+    private Instant reemplazadoEn;
+
     protected RefreshToken() {
     }
 
@@ -58,6 +67,33 @@ public class RefreshToken {
 
     public void revocar() {
         this.revocado = true;
+    }
+
+    /** Rotación: lo revoca y apunta qué token lo sustituye y cuándo. */
+    void reemplazar(RefreshToken nuevo, Instant ahora) {
+        this.revocado = true;
+        this.reemplazadoPor = nuevo;
+        this.reemplazadoEn = ahora;
+    }
+
+    /**
+     * D-10: el navegador vuelve a mandar este token, ya rotado, porque no le llegó
+     * la respuesta con el nuevo (recargó la página justo entonces). Solo vale dentro
+     * de {@code margen} desde la rotación y si el token que lo sustituyó sigue sin
+     * revocar (no ha habido logout, cambio de contraseña ni cierre de sesiones).
+     */
+    boolean respuestaPerdida(Instant ahora, Duration margen) {
+        return reemplazadoPor != null && !reemplazadoPor.isRevocado()
+                && ahora.isBefore(reemplazadoEn.plus(margen));
+    }
+
+    /** Tras recuperar una respuesta perdida, apunta al token nuevo sin alargar el margen. */
+    void redirigir(RefreshToken nuevo) {
+        this.reemplazadoPor = nuevo;
+    }
+
+    RefreshToken getReemplazadoPor() {
+        return reemplazadoPor;
     }
 
     public Usuario getUsuario() {

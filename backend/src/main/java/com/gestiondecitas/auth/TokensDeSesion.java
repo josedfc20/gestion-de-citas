@@ -32,13 +32,25 @@ class TokensDeSesion {
     }
 
     SesionEmitida emitir(Usuario usuario) {
+        return emitir(usuario, null);
+    }
+
+    /** Rotación: emite una sesión nueva y deja apuntado que {@code anterior} la sustituye. */
+    SesionEmitida rotar(RefreshToken anterior) {
+        return emitir(anterior.getUsuario(), anterior);
+    }
+
+    private SesionEmitida emitir(Usuario usuario, RefreshToken anterior) {
         String accessToken = jwtService.emitir(usuario.getId(), usuario.getRol().name(),
                 usuario.debeCambiarPassword());
 
         String refreshToken = TokenAleatorio.generar();
         Instant ahora = clock.instant();
-        refreshTokens.save(new RefreshToken(usuario, hash(refreshToken), ahora,
+        RefreshToken nuevo = refreshTokens.save(new RefreshToken(usuario, hash(refreshToken), ahora,
                 ahora.plus(propiedades.refreshTokenDuracion())));
+        if (anterior != null) {
+            anterior.reemplazar(nuevo, ahora);
+        }
 
         SesionResponse respuesta = new SesionResponse(accessToken, jwtService.segundosDeVida(),
                 UsuarioResumen.de(usuario));

@@ -17,7 +17,7 @@ Todo lo que no es código. Si es la primera vez, sigue este orden:
 
 | Carpeta | Qué hay |
 |---|---|
-| [`decisiones/`](decisiones/README.md) | ADR-001 a ADR-020: contexto, decisión, alternativas descartadas y consecuencias |
+| [`decisiones/`](decisiones/README.md) | ADR-001 a ADR-021: contexto, decisión, alternativas descartadas y consecuencias |
 | [`diagramas/`](diagramas/) | UML y base de datos (los `.mmd` y `.drawio` son los originales; los `.png`, las imágenes) |
 | [`api/`](api/README.md) | `openapi.json`, la especificación de la API, vigilada por una prueba |
 | [`guias/`](guias/) | Cómo instalar el entorno, arrancar el backend y la web, pasar las E2E, usar la aplicación y desplegarla |
@@ -32,7 +32,7 @@ Todo lo que no es código. Si es la primera vez, sigue este orden:
 |---|---|---|
 | Casos de uso | [`CasosDeUso.drawio`](diagramas/CasosDeUso.drawio) y `CU-diagrama-1..5.png` | Qué hace cada perfil (CU-001 a CU-021) |
 | Clases | [`Clases.png`](diagramas/Clases.png) | El modelo de dominio |
-| Entidad-relación | [`ER-BaseDeDatos.png`](diagramas/ER-BaseDeDatos.png) | Las tablas de PostgreSQL (migraciones V1 a V7) |
+| Entidad-relación | [`ER-BaseDeDatos.png`](diagramas/ER-BaseDeDatos.png) | Las tablas de PostgreSQL (migraciones V1 a V8) |
 | Contenedores | [`Contenedores.png`](diagramas/Contenedores.png) | Web, backend, base de datos, correo y CI |
 | Arquitectura del backend | [`Arquitectura-Backend.png`](diagramas/Arquitectura-Backend.png) | Las capas de cada módulo |
 | Secuencias | [`Secuencia-ReservarCita.png`](diagramas/Secuencia-ReservarCita.png), [`Secuencia-CancelarCita.png`](diagramas/Secuencia-CancelarCita.png) | Reservar y cancelar paso a paso |

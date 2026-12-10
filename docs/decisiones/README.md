@@ -35,6 +35,7 @@ alternativas, se han añadido las razonables al escribir la ficha.
 | [ADR-018](ADR-018-docker-compose-y-caddy.md) | Producción con Docker Compose y Caddy delante | 7 |
 | [ADR-019](ADR-019-servidor-oracle-cloud.md) | Servidor en Oracle Cloud (ARM) con DuckDNS | 7 |
 | [ADR-020](ADR-020-correo-con-brevo.md) | Correo real con Brevo por SMTP | 7 |
+| [ADR-021](ADR-021-margen-respuesta-perdida.md) | Margen de 10 segundos para una renovación cuya respuesta se pierde | 7 (D-10) |
 
 ## Cómo se añade uno
 
