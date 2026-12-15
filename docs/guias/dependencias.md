@@ -64,7 +64,8 @@ La aplicación desplegada no cambia por esto: es un aviso para revisarlo.
 
 | Excepción | Desde | Caduca | Motivo |
 |---|---|---|---|
-| CVE-2026-78661 (`golang.org/x/net` en Caddy 2.11.9) | 14/11/2026 | 14/12/2026 | Aún no hay un Caddy con la librería arreglada; el fallo está en el analizador de HTML, que nuestro Caddyfile no usa (sin `templates` ni `markdown`) |
+| CVE-2026-78661 (`golang.org/x/net` en Caddy 2.11.9) | 14/11/2026 | 14/01/2027 (renovada el 15/12/2026) | Aún no hay un Caddy con la librería arreglada; el fallo está en el analizador de HTML, que nuestro Caddyfile no usa (sin `templates` ni `markdown`) |
+| CVE-2026-116591 (`klauspost/compress` en Caddy 2.11.9) | 15/12/2026 | 14/01/2027 | Aún no hay un Caddy con la librería arreglada; el fallo está en el descompresor de zstd y nosotros solo comprimimos respuestas (`encode zstd gzip`) |
 
 CVE-2026-116587 (`go-jose` en Caddy) no necesita excepción: aún no tiene
 arreglo, así que no hace fallar la CI, pero sale en el resumen de cada

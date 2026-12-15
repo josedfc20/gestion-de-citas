@@ -4,7 +4,8 @@
 # Guía: docs/guias/dependencias.md
 
 vulnerabilities:
-  # Dentro del programa Caddy 2.11.9, la última versión a 14/11/2026. La librería
+  # Dentro del programa Caddy 2.11.9, que sigue siendo la última versión a
+  # 15/12/2026 (renovada una vez; la primera caducó el 14/12/2026). La librería
   # golang.org/x/net ya está arreglada (0.62.0), pero aún no hay un Caddy que la use.
   # Riesgo bajo: el fallo está en el analizador de HTML de Go, que Caddy solo usa
   # en las directivas templates y markdown, y nuestro Caddyfile no las usa.
@@ -12,4 +13,14 @@ vulnerabilities:
   - id: CVE-2026-78661
     paths: ["usr/bin/caddy"]
     statement: "Caddy 2.11.9 (última) aún lleva golang.org/x/net 0.60.0; no usamos templates ni markdown."
-    expired_at: 2026-12-14
+    expired_at: 2027-01-14
+
+  # También dentro de Caddy 2.11.9 (aviso nuevo del 15/12/2026): klauspost/compress
+  # 1.20.1, arreglado en 1.20.2. El fallo está en el *descompresor* de zstd con
+  # datos preparados a propósito. Nuestro Caddyfile solo *comprime* respuestas
+  # (encode zstd gzip) y no descomprime lo que mandan los navegadores.
+  # Se quita con la misma versión nueva de Caddy.
+  - id: CVE-2026-116591
+    paths: ["usr/bin/caddy"]
+    statement: "Caddy 2.11.9 (última) lleva klauspost/compress 1.20.1; solo comprimimos respuestas, no descomprimimos entradas zstd."
+    expired_at: 2027-01-14
