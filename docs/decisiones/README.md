@@ -36,6 +36,7 @@ alternativas, se han añadido las razonables al escribir la ficha.
 | [ADR-019](ADR-019-servidor-oracle-cloud.md) | Servidor en Oracle Cloud (ARM) con DuckDNS | 7 |
 | [ADR-020](ADR-020-correo-con-brevo.md) | Correo real con Brevo por SMTP | 7 |
 | [ADR-021](ADR-021-margen-respuesta-perdida.md) | Margen de 10 segundos para una renovación cuya respuesta se pierde | 7 (D-10) |
+| [ADR-022](ADR-022-caddy-compilado.md) | Caddy compilado con librerías arregladas | 7 (mantenimiento) |
 
 ## Cómo se añade uno
 

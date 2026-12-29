@@ -42,6 +42,11 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
+      # El día de hoy: con él se vuelven a aplicar los parches del sistema (ARG PARCHES).
+      - name: Fecha de los parches
+        id: parches
+        run: echo "dia=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Construir la imagen del backend
         uses: docker/build-push-action@v6
         with:
@@ -49,6 +54,7 @@ jobs:
           load: true
           tags: gestion-de-citas-backend:semanal
           cache-from: type=gha,scope=backend
+          build-args: PARCHES=${{ steps.parches.outputs.dia }}
 
       - name: Construir la imagen de la web
         uses: docker/build-push-action@v6
@@ -57,6 +63,7 @@ jobs:
           load: true
           tags: gestion-de-citas-web:semanal
           cache-from: type=gha,scope=web
+          build-args: PARCHES=${{ steps.parches.outputs.dia }}
 
       - name: Revisar las imágenes
         run: |

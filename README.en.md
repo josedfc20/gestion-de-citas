@@ -67,7 +67,7 @@ Things that got special care:
 
 | Area | Technology |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, Data JPA, Validation), REST API documented with OpenAPI |
+| Backend | Java 21, Spring Boot 4.2 (Web MVC, Security, Data JPA, Validation), REST API documented with OpenAPI |
 | Database | PostgreSQL 16 with Flyway migrations |
 | Web | React 19, TypeScript 7, Vite, React Router, TanStack Query, React Hook Form + Zod, CSS Modules |
 | Testing | JUnit 5, Testcontainers, ArchUnit, Vitest, Testing Library, MSW, Playwright, axe |
