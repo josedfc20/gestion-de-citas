@@ -46,7 +46,9 @@ arregla.
    programa Caddy y aún no hay una versión de Caddy que lo lleve): se valora
    el riesgo y, si es bajo para nuestra configuración, se añade una
    excepción a `.trivyignore.yaml` con su motivo y **una caducidad de 30
-   días**, en un PR que lo explique.
+   días**, en un PR que lo explique. Si caduca y sigue sin arreglo, o el
+   aviso afecta a algo que sí usamos, se compila Caddy con las librerías
+   arregladas (apartado 4b).
 3. **Nunca** se quita Trivy ni `npm audit` de la CI ni se baja el nivel para
    que pase.
 
@@ -58,14 +60,33 @@ falla. Entonces:
 
 - Si ya hay arreglo (por ejemplo, un Caddy nuevo que Dependabot ha
   propuesto), se actualiza y **se borra la excepción**.
-- Si todavía no, se renueva otros 30 días explicando por qué en el PR.
+- Si todavía no, se renueva otros 30 días explicando por qué en el PR,
+  **como mucho una vez**. Si vuelve a caducar, se arregla de otra forma.
 
 La aplicación desplegada no cambia por esto: es un aviso para revisarlo.
 
-| Excepción | Desde | Caduca | Motivo |
-|---|---|---|---|
-| CVE-2026-78661 (`golang.org/x/net` en Caddy 2.11.9) | 14/11/2026 | 14/01/2027 (renovada el 15/12/2026) | Aún no hay un Caddy con la librería arreglada; el fallo está en el analizador de HTML, que nuestro Caddyfile no usa (sin `templates` ni `markdown`) |
-| CVE-2026-116591 (`klauspost/compress` en Caddy 2.11.9) | 15/12/2026 | 14/01/2027 | Aún no hay un Caddy con la librería arreglada; el fallo está en el descompresor de zstd y nosotros solo comprimimos respuestas (`encode zstd gzip`) |
+Ahora mismo **no hay ninguna excepción**. Las dos de Caddy 2.11.9
+(CVE-2026-78661 y CVE-2026-116591, del 14/11 al 29/12/2026) se quitaron al
+compilar Caddy (apartado 4b).
+
+## 4b. Caddy compilado
+
+El 28/12/2026 aparecieron cinco avisos más dentro de Caddy 2.11.9, esta vez
+en la parte HTTP de Go, que Caddy sí usa. Como no había un Caddy nuevo,
+`frontend/Dockerfile` compila **la misma versión de Caddy** con
+[xcaddy](https://github.com/caddyserver/xcaddy), con un Go más nuevo y
+cambiando las librerías con avisos por su versión arreglada (`--replace`).
+Después copia ese programa encima del de la imagen oficial (ADR-022).
+
+- **Si Trivy avisa de otra librería dentro de Caddy:** se añade otro
+  `--replace` con la versión arreglada, o se sube la versión de Go de la
+  etapa `caddy`.
+- **Cuando salga un Caddy nuevo:** se cambia `v2.11.9` en los dos sitios del
+  Dockerfile y se quitan los `--replace` que ya no hagan falta. Si la imagen
+  oficial ya no tiene avisos, se borra la etapa `caddy` entera y se vuelve a
+  la imagen oficial tal cual.
+- Comprobar qué versiones lleva el programa:
+  `docker run --rm --entrypoint sh <imagen> -c "caddy build-info | grep -E 'go1|x/net|compress'"`.
 
 CVE-2026-116587 (`go-jose` en Caddy) no necesita excepción: aún no tiene
 arreglo, así que no hace fallar la CI, pero sale en el resumen de cada
