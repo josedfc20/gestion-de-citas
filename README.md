@@ -63,7 +63,7 @@ Detalles que se cuidaron:
 
 | Área | Tecnología |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1 (Web MVC, Security, Data JPA, Validation), API REST documentada con OpenAPI |
+| Backend | Java 21, Spring Boot 4.2 (Web MVC, Security, Data JPA, Validation), API REST documentada con OpenAPI |
 | Base de datos | PostgreSQL 16 con migraciones Flyway |
 | Web | React 19, TypeScript 7, Vite, React Router, TanStack Query, React Hook Form + Zod, CSS Modules |
 | Pruebas | JUnit 5, Testcontainers, ArchUnit, Vitest, Testing Library, MSW, Playwright, axe |

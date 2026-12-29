@@ -15,6 +15,8 @@ RUN npm run build
 FROM caddy:2.11.9-alpine
 # Los parches de seguridad de Alpine (busybox, openssl...) salen antes que una imagen
 # nueva de Caddy: se aplican al construir para que Trivy no encuentre avisos con arreglo.
+# PARCHES cambia cada día en la CI: así la caché no guarda parches viejos.
+ARG PARCHES=
 RUN apk upgrade --no-cache
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=compilar /fuente/dist/ /srv/

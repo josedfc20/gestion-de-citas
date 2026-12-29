@@ -234,6 +234,11 @@ jobs:
             type=ref,event=pr
             type=ref,event=branch
 
+      # El día de hoy: con él se vuelven a aplicar los parches del sistema (ARG PARCHES).
+      - name: Fecha de los parches
+        id: parches
+        run: echo "dia=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Construir (y publicar con una etiqueta v*)
         uses: docker/build-push-action@v6
         with:
@@ -243,6 +248,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.nombre }}
+          build-args: PARCHES=${{ steps.parches.outputs.dia }}
           cache-to: type=gha,mode=max,scope=${{ matrix.nombre }}
 
   # Paso 7b: la aplicación tal como se despliega (docker-compose.prod.yml), por HTTPS
@@ -262,6 +268,11 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
+      # El día de hoy: con él se vuelven a aplicar los parches del sistema (ARG PARCHES).
+      - name: Fecha de los parches
+        id: parches
+        run: echo "dia=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       # Las mismas imágenes que el trabajo "Imágenes", con su caché.
       - name: Construir la imagen del backend
         uses: docker/build-push-action@v6
@@ -270,6 +281,7 @@ jobs:
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/gestion-de-citas-backend:local
           cache-from: type=gha,scope=backend
+          build-args: PARCHES=${{ steps.parches.outputs.dia }}
 
       - name: Construir la imagen de la web
         uses: docker/build-push-action@v6
@@ -278,6 +290,7 @@ jobs:
           load: true
           tags: ghcr.io/${{ github.repository_owner }}/gestion-de-citas-web:local
           cache-from: type=gha,scope=web
+          build-args: PARCHES=${{ steps.parches.outputs.dia }}
 
       # Con DOMINIO=localhost Caddy usa su propio certificado (como en el PC).
       - name: Arrancar docker-compose.prod.yml
