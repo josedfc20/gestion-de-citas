@@ -19,9 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
 
@@ -38,9 +38,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       # El día de hoy: con él se vuelven a aplicar los parches del sistema (ARG PARCHES).
       - name: Fecha de los parches
@@ -48,7 +48,7 @@ jobs:
         run: echo "dia=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
       - name: Construir la imagen del backend
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: backend
           load: true
@@ -57,7 +57,7 @@ jobs:
           build-args: PARCHES=${{ steps.parches.outputs.dia }}
 
       - name: Construir la imagen de la web
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: frontend
           load: true
